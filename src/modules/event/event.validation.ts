@@ -1,0 +1,12 @@
+import { z } from "zod";
+
+// * organizer_id and available_seats are never taken from the request body
+export const createEventSchema = z.object({
+  title: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+  category: z.string().trim().min(1),
+  date: z.coerce.date(),
+  location: z.string().trim().min(1),
+  total_seats: z.number().int().positive(),
+  price: z.number().min(0),
+});

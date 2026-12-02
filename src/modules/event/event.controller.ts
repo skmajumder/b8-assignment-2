@@ -1,0 +1,37 @@
+import type { NextFunction, Request, Response } from "express";
+import { eventService } from "./event.service";
+import { createEventSchema } from "./event.validation";
+import AppError from "../../utils/AppError";
+
+const createEvent = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    // * validate request body
+    const parsed = createEventSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      }));
+      throw new AppError(400, "Validation Error", errors);
+    }
+
+    // * organizer_id comes from the token, never from the request body
+    const result = await eventService.createEventIntoDB(
+      parsed.data,
+      req.user!.id,
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Event created successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const eventController = {
+  createEvent,
+};
