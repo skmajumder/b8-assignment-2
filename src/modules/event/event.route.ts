@@ -12,4 +12,7 @@ router.post("/", auth(USER_ROLE.organizer), eventController.createEvent);
 router.get("/", eventController.getAllEvent);
 router.get("/:id", eventController.getEventByID);
 
+// * only the organizer who created the event
+router.patch("/:id", auth(USER_ROLE.organizer), eventController.updateEvent);
+
 export const eventRoute = router;

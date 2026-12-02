@@ -1,5 +1,5 @@
 import { pool } from "../../config/db";
-import type { ICreateEvent } from "./event.interface";
+import type { ICreateEvent, IUpdateEvent } from "./event.interface";
 import AppError from "../../utils/AppError";
 
 const createEventIntoDB = async (
@@ -67,8 +67,79 @@ const getAllEventFromDB = async (search: string | undefined) => {
   return result.rows;
 };
 
+const updateEventFromDB = async (
+  payload: IUpdateEvent,
+  id: number,
+  organizer_id: number,
+) => {
+  // * 1. find the event, throw error if not found
+  const query = `SELECT * FROM events WHERE id = $1;`;
+  const value = [id];
+
+  const result = await pool.query(query, value);
+
+  if (result.rowCount === 0) {
+    throw new AppError(404, "Event not found");
+  }
+
+  // * 2. only the organizer of the event can update it
+  const event = result.rows[0];
+  if (event.organizer_id !== organizer_id) {
+    throw new AppError(403, "Forbidden");
+  }
+
+  // * 3. build the SET part dynamically from the fields sent in the body
+  // * field names come from the validated payload, never from the raw body
+  const fields = Object.keys(payload) as (keyof IUpdateEvent)[];
+  const setClause: string[] = [];
+  const updateValue: unknown[] = [];
+
+  for (const field of fields) {
+    updateValue.push(payload[field]);
+    setClause.push(`${field} = $${updateValue.length}`);
+  }
+
+  // * 4. seat adjustment: available_seats = new total_seats - tickets already sold
+  if (payload.total_seats !== undefined) {
+    const soldQuery = `
+      SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+      FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed';
+    `;
+    const soldValue = [id];
+
+    const soldResult = await pool.query(soldQuery, soldValue);
+    const sold = Number(soldResult.rows[0].sold);
+    const available_seats = payload.total_seats - sold;
+
+    if (available_seats < 0) {
+      throw new AppError(
+        400,
+        "Total seats cannot be lower than tickets already sold",
+      );
+    }
+
+    updateValue.push(available_seats);
+    setClause.push(`available_seats = $${updateValue.length}`);
+  }
+
+  updateValue.push(id);
+
+  const updateQuery = `
+    UPDATE events
+    SET ${setClause.join(", ")}, updated_at = NOW()
+    WHERE id = $${updateValue.length}
+    RETURNING *
+  `;
+
+  const updateResult = await pool.query(updateQuery, updateValue);
+
+  return updateResult.rows[0];
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventByIDFromDB,
   getAllEventFromDB,
+  updateEventFromDB,
 };
