@@ -56,6 +56,96 @@ const createBookingIntoDB = async (payload: IBooking, attendee_id: number) => {
   return bookingResult.rows[0];
 };
 
+const getUserBookingsFromDB = async (attendee_id: number) => {
+  // * get the user's bookings, newest first
+  const query = `SELECT * FROM bookings WHERE attendee_id = $1 ORDER BY created_at DESC;`;
+  const value = [attendee_id];
+
+  const result = await pool.query(query, value);
+
+  if (result.rowCount === 0) {
+    return [];
+  }
+
+  // * get the events of those bookings
+  const eventIds = result.rows.map((booking) => booking.event_id);
+  const eventQuery = `SELECT id, title, date, location FROM events WHERE id = ANY($1::int[]);`;
+  const eventValue = [eventIds];
+
+  const eventResult = await pool.query(eventQuery, eventValue);
+
+  // * attach the event object to each booking
+  const events = eventResult.rows;
+
+  return result.rows.map((booking) => ({
+    id: booking.id,
+    event: events.find((event) => event.id === booking.event_id),
+    tickets_booked: booking.tickets_booked,
+    total_price: booking.total_price,
+    status: booking.status,
+    created_at: booking.created_at,
+  }));
+};
+
+const cancelBookingFromDB = async (id: number, user_id: number) => {
+  // * 1. find the booking, throw error if not found
+  const query = `SELECT * FROM bookings WHERE id = $1;`;
+  const value = [id];
+
+  const result = await pool.query(query, value);
+
+  if (result.rowCount === 0) {
+    throw new AppError(404, "Booking not found");
+  }
+
+  // * only the owner of the booking can cancel it
+  const booking = result.rows[0];
+  if (booking.attendee_id !== user_id) {
+    throw new AppError(403, "Forbidden");
+  }
+
+  // * 2. already cancelled booking
+  if (booking.status === "cancelled") {
+    throw new AppError(409, "Booking is already cancelled");
+  }
+
+  // * 3. event date has already passed
+  const eventQuery = `SELECT date FROM events WHERE id = $1;`;
+  const eventValue = [booking.event_id];
+
+  const eventResult = await pool.query(eventQuery, eventValue);
+  const event = eventResult.rows[0];
+
+  if (new Date(event.date) <= new Date()) {
+    throw new AppError(400, "Event has already passed");
+  }
+
+  // * 4. update the booking status to cancelled
+  const cancelQuery = `
+    UPDATE bookings
+    SET status = 'cancelled', updated_at = NOW()
+    WHERE id = $1
+    RETURNING *
+  `;
+  const cancelValue = [id];
+
+  const cancelResult = await pool.query(cancelQuery, cancelValue);
+
+  // * add tickets_booked back to available seats
+  const updateSeatQuery = `
+    UPDATE events
+    SET available_seats = available_seats + $2, updated_at = NOW()
+    WHERE id = $1
+  `;
+  const updateSeatValue = [booking.event_id, booking.tickets_booked];
+
+  await pool.query(updateSeatQuery, updateSeatValue);
+
+  return cancelResult.rows[0];
+};
+
 export const bookingService = {
   createBookingIntoDB,
+  getUserBookingsFromDB,
+  cancelBookingFromDB,
 };
