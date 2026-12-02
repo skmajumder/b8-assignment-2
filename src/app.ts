@@ -4,6 +4,7 @@ import notFound from "./middleware/notFound.middleware";
 import { authRoute } from "./modules/auth/auth.route";
 import cors from "cors";
 import { eventRoute } from "./modules/event/event.route";
+import { bookingRoute } from "./modules/booking/booking.route";
 
 const app: Express = express();
 
@@ -22,7 +23,7 @@ app.get("/", (_req, res) => {
 // TODO: mount routes
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/events", eventRoute);
-// app.use("/api/v1/bookings", bookingRoute);
+app.use("/api/v1/bookings", bookingRoute);
 
 app.use(notFound);
 app.use(errorMiddleware);
