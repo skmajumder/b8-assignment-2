@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import errorMiddleware from "./middleware/error.middleware";
 import notFound from "./middleware/notFound.middleware";
+import { authRoute } from "./modules/auth/auth.route";
 import cors from "cors";
 
 const app: Express = express();
@@ -9,8 +10,8 @@ const corsOptions = {
   origin: ["http://localhost:3000"],
   optionsSuccessStatus: 200,
 };
-app.use(cors(corsOptions));
 
+app.use(cors(corsOptions));
 app.use(express.json());
 
 app.get("/", (_req, res) => {
@@ -18,7 +19,7 @@ app.get("/", (_req, res) => {
 });
 
 // TODO: mount routes
-// app.use("/api/v1/auth", authRoute);
+app.use("/api/v1/auth", authRoute);
 // app.use("/api/v1/events", eventRoute);
 // app.use("/api/v1/bookings", bookingRoute);
 
