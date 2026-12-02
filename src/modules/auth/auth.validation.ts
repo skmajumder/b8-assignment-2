@@ -10,3 +10,8 @@ export const signUpSchema = z.object({
     .enum([USER_ROLE.attendee, USER_ROLE.organizer])
     .default(USER_ROLE.attendee),
 });
+
+export const loginSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1),
+});
