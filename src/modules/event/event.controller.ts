@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { eventService } from "./event.service";
-import { createEventSchema } from "./event.validation";
+import { createEventSchema, eventIdParamsSchema } from "./event.validation";
 import AppError from "../../utils/AppError";
 
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
@@ -32,6 +32,32 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+const getEventByID = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    // * validate route params
+    const parsed = eventIdParamsSchema.safeParse(req.params);
+
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      }));
+      throw new AppError(400, "Validation Error", errors);
+    }
+
+    const result = await eventService.getEventByIDFromDB(parsed.data.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const eventController = {
   createEvent,
+  getEventByID,
 };

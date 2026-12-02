@@ -10,3 +10,8 @@ export const createEventSchema = z.object({
   total_seats: z.number().int().positive(),
   price: z.number().min(0),
 });
+
+// * route params are always strings, so convert to a number
+export const eventIdParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});

@@ -8,4 +8,7 @@ const router: Router = Router();
 // * /api/v1/events
 router.post("/", auth(USER_ROLE.organizer), eventController.createEvent);
 
+// * public
+router.get("/:id", eventController.getEventByID);
+
 export const eventRoute = router;
