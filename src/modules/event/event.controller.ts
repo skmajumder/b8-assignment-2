@@ -57,7 +57,26 @@ const getEventByID = async (req: Request, res: Response, next: NextFunction) => 
   }
 };
 
+const getAllEvent = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const search = req.query.search;
+
+    const result = await eventService.getAllEventFromDB(
+      typeof search === "string" ? search.trim() : undefined,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const eventController = {
   createEvent,
   getEventByID,
+  getAllEvent,
 };

@@ -53,7 +53,22 @@ const getEventByIDFromDB = async (id: number) => {
   return { ...event, organizer: organizer.rows[0] };
 };
 
+const getAllEventFromDB = async (search: string | undefined) => {
+  // * without search return all events, with search do a case-insensitive partial match
+  const value = search ? [`%${search}%`] : [];
+
+  const query =
+    value.length > 0
+      ? `SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1 ORDER BY created_at DESC;`
+      : `SELECT * FROM events ORDER BY created_at DESC;`;
+
+  const result = await pool.query(query, value);
+
+  return result.rows;
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventByIDFromDB,
+  getAllEventFromDB,
 };
