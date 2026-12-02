@@ -137,9 +137,39 @@ const updateEventFromDB = async (
   return updateResult.rows[0];
 };
 
+const deleteEventFromDB = async (id: number, organizer_id: number) => {
+  const eventQuery = `SELECT * FROM events WHERE id = $1;`;
+  const eventValue = [id];
+
+  const eventResult = await pool.query(eventQuery, eventValue);
+
+  if (eventResult.rowCount === 0) {
+    throw new AppError(404, "Event not found");
+  }
+  if (eventResult.rows[0].organizer_id !== organizer_id) {
+    throw new AppError(403, "Forbidden");
+  }
+
+  const bookingQuery = `
+    SELECT 1 FROM bookings
+    WHERE event_id = $1 AND status = 'confirmed'
+    LIMIT 1;
+  `;
+  const bookingValue = [id];
+  const bookingResult = await pool.query(bookingQuery, bookingValue);
+  if (bookingResult.rowCount !== 0)
+    
+    throw new AppError(400, "Event has confirmed bookings");
+
+  const deleteQuery = `DELETE FROM events WHERE id = $1;`;
+  const deleteValue = [id];
+  await pool.query(deleteQuery, deleteValue);
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventByIDFromDB,
   getAllEventFromDB,
   updateEventFromDB,
+  deleteEventFromDB,
 };

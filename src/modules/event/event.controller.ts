@@ -123,9 +123,31 @@ const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+const deleteEvent = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = eventIdParamsSchema.safeParse(req.params);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      }));
+      throw new AppError(400, "Validation Error", errors);
+    }
+    await eventService.deleteEventFromDB(parsed.data.id, req.user!.id);
+    res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
+      data: null,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const eventController = {
   createEvent,
   getEventByID,
   getAllEvent,
   updateEvent,
+  deleteEvent,
 };
