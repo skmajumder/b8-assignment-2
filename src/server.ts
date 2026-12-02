@@ -1,17 +1,18 @@
 import app from "./app";
+import { initDB } from "./config/db";
 import config from "./config/env";
-import { connectDB } from "./config/db";
+
+const port = config.port;
 
 const main = async () => {
-  await connectDB();
-  console.log("Database connected successfully.");
+  await initDB();
 
-  app.listen(config.port, () => {
-    console.log(`App listening on port ${config.port}`);
+  app.listen(port, () => {
+    console.log(`App listening on port ${port}`);
   });
 };
 
 main().catch((error) => {
-  console.error("Failed to start server:", error);
+  console.error("Error connecting to the database:", error);
   process.exit(1);
 });

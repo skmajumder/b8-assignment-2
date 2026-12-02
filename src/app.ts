@@ -1,8 +1,15 @@
 import express, { type Express } from "express";
 import errorMiddleware from "./middleware/error.middleware";
 import notFound from "./middleware/notFound.middleware";
+import cors from "cors";
 
 const app: Express = express();
+
+const corsOptions = {
+  origin: ["http://localhost:3000"],
+  optionsSuccessStatus: 200,
+};
+app.use(cors(corsOptions));
 
 app.use(express.json());
 

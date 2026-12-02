@@ -1,16 +1,17 @@
 import type { NextFunction, Request, Response } from "express";
-import ApiError from "../utils/ApiError";
+import AppError from "../utils/AppError";
 
 const errorMiddleware = (
-  err: Error & { statusCode?: number; errors?: { field: string; message: string }[] },
-  _req: Request,
+  err: any,
+  req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ) => {
   const statusCode = err.statusCode ?? 500;
 
+  // * log only unexpected errors
   if (statusCode === 500) {
-    console.error(err);
+    console.error(err.stack);
   }
 
   res.status(statusCode).json({
